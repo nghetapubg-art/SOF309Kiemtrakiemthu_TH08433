@@ -1,47 +1,142 @@
 package org.example;
 
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.CsvSource;
-import org.junit.jupiter.params.provider.ValueSource;
 
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 class KhachHangServiceTest {
-    private final KhachHangService service = new KhachHangService();
+    private KhachHangService service;
 
-    private KhachHang taoKhachHang(int diem) {
-        return new KhachHang("KH01", "Nguyễn An", 20, diem, "Bạc");
+    @BeforeEach
+    void setUp() {
+        service = new KhachHangService();
     }
 
-    @ParameterizedTest
-    @ValueSource(ints = {0, 1, 5000, 9999, 10000})
-    void themDiemHopLe(int diem) {
-        KhachHang kh = taoKhachHang(diem);
+    @Test
+    @DisplayName("Ngoài biên dưới (-1 điểm)")
+    void testThem_NgoaiBienDuoi() {
+        kiemTraTuChoi(new KhachHang("KH01", "Nguyễn An", 20, -1, "Bạc"));
+    }
+
+    @Test
+    @DisplayName("Biên dưới (0 điểm)")
+    void testThem_BienDuoi() {
+        KhachHang kh = new KhachHang("KH01", "Nguyễn An", 20, 0, "Bạc");
         service.them(kh);
         assertEquals(List.of(kh), service.getDanhSach());
     }
 
-    @ParameterizedTest
-    @ValueSource(ints = {-1, 10001})
-    void tuChoiDiemNgoaiKhoang(int diem) {
-        kiemTraTuChoi(taoKhachHang(diem));
-    }
-
-    @ParameterizedTest
-    @CsvSource({
-        ",An,Bạc", "'',An,Bạc", "'  ',An,Bạc",
-        "KH01,,Bạc", "KH01,'',Bạc", "KH01,'  ',Bạc",
-        "KH01,An,", "KH01,An,''", "KH01,An,'  '"
-    })
-    void tuChoiTruongTrong(String ma, String ten, String hang) {
-        kiemTraTuChoi(new KhachHang(ma, ten, 20, 500, hang));
+    @Test
+    @DisplayName("Cận biên dưới (1 điểm)")
+    void testThem_CanBienDuoi() {
+        KhachHang kh = new KhachHang("KH01", "Nguyễn An", 20, 1, "Bạc");
+        service.them(kh);
+        assertEquals(List.of(kh), service.getDanhSach());
     }
 
     @Test
-    void tuChoiKhachHangNull() {
+    @DisplayName("Cận biên trên (9999 điểm)")
+    void testThem_CanBienTren() {
+        KhachHang kh = new KhachHang("KH01", "Nguyễn An", 20, 9999, "Bạc");
+        service.them(kh);
+        assertEquals(List.of(kh), service.getDanhSach());
+    }
+
+    @Test
+    @DisplayName("Biên trên (10000 điểm)")
+    void testThem_BienTren() {
+        KhachHang kh = new KhachHang("KH01", "Nguyễn An", 20, 10000, "Bạc");
+        service.them(kh);
+        assertEquals(List.of(kh), service.getDanhSach());
+    }
+
+    @Test
+    @DisplayName("Ngoài biên trên (10001 điểm)")
+    void testThem_NgoaiBienTren() {
+        kiemTraTuChoi(new KhachHang("KH01", "Nguyễn An", 20, 10001, "Bạc"));
+    }
+
+    @Test
+    @DisplayName("Phân vùng hợp lệ (5000 điểm)")
+    void testThem_PhanVungHopLe() {
+        KhachHang kh = new KhachHang("KH01", "Nguyễn An", 20, 5000, "Bạc");
+        service.them(kh);
+        assertEquals(List.of(kh), service.getDanhSach());
+    }
+
+    @Test
+    @DisplayName("Phân vùng điểm âm (-500 điểm)")
+    void testThem_PhanVungAm() {
+        kiemTraTuChoi(new KhachHang("KH01", "Nguyễn An", 20, -500, "Bạc"));
+    }
+
+    @Test
+    @DisplayName("Phân vùng vượt 10000 (15000 điểm)")
+    void testThem_PhanVungVuotMuc() {
+        kiemTraTuChoi(new KhachHang("KH01", "Nguyễn An", 20, 15000, "Bạc"));
+    }
+
+    @Test
+    @DisplayName("Từ chối khi mã khách hàng là null")
+    void testValidate_MaKHNull() {
+        kiemTraTuChoi(new KhachHang(null, "Nguyễn An", 20, 500, "Bạc"));
+    }
+
+    @Test
+    @DisplayName("Từ chối khi mã khách hàng rỗng")
+    void testValidate_MaKHTrong() {
+        kiemTraTuChoi(new KhachHang("", "Nguyễn An", 20, 500, "Bạc"));
+    }
+
+    @Test
+    @DisplayName("Từ chối khi mã khách hàng chỉ chứa khoảng trắng")
+    void testValidate_MaKHKhoangTrang() {
+        kiemTraTuChoi(new KhachHang("   ", "Nguyễn An", 20, 500, "Bạc"));
+    }
+
+    @Test
+    @DisplayName("Từ chối khi họ tên là null")
+    void testValidate_HoTenNull() {
+        kiemTraTuChoi(new KhachHang("KH01", null, 20, 500, "Bạc"));
+    }
+
+    @Test
+    @DisplayName("Từ chối khi họ tên rỗng")
+    void testValidate_HoTenTrong() {
+        kiemTraTuChoi(new KhachHang("KH01", "", 20, 500, "Bạc"));
+    }
+
+    @Test
+    @DisplayName("Từ chối khi họ tên chỉ chứa khoảng trắng")
+    void testValidate_HoTenKhoangTrang() {
+        kiemTraTuChoi(new KhachHang("KH01", "   ", 20, 500, "Bạc"));
+    }
+
+    @Test
+    @DisplayName("Từ chối khi hạng thành viên là null")
+    void testValidate_HangThanhVienNull() {
+        kiemTraTuChoi(new KhachHang("KH01", "Nguyễn An", 20, 500, null));
+    }
+
+    @Test
+    @DisplayName("Từ chối khi hạng thành viên rỗng")
+    void testValidate_HangThanhVienTrong() {
+        kiemTraTuChoi(new KhachHang("KH01", "Nguyễn An", 20, 500, ""));
+    }
+
+    @Test
+    @DisplayName("Từ chối khi hạng thành viên chỉ chứa khoảng trắng")
+    void testValidate_HangThanhVienKhoangTrang() {
+        kiemTraTuChoi(new KhachHang("KH01", "Nguyễn An", 20, 500, "   "));
+    }
+
+    @Test
+    @DisplayName("Từ chối khách hàng null")
+    void testValidate_KhachHangNull() {
         kiemTraTuChoi(null);
     }
 
